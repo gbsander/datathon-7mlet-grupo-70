@@ -254,4 +254,4 @@ experimento `datathon-adaptive-offer-bandit`, registrando:
 - [x] Código executável (API FastAPI) retornando a predição.
 - [x] README com link da base, parágrafo de infraestrutura AWS e instruções de execução.
 - [x] Tracking de experimentos via MLflow.
-- [ ] Vídeo de apresentação (até 5 min) — gravar antes do Demo Day.
+- [x] Vídeo de apresentação (até 5 min) — gravado e enviado.
