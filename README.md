@@ -53,6 +53,35 @@ dos dados de clientes reais seriam documentadas antes de qualquer uso.
 
 ## Metodologia (Etapas 3 e 4)
 
+### Justificativa da escolha algorítmica
+
+O enunciado permite Thompson Sampling, Epsilon-Greedy, UCB ou outra variação
+contextual, desde que a escolha seja justificada. Implementamos **duas** políticas
+adaptativas de propósito — não só uma — para poder comparar, em vez de implementar só a
+exigida:
+
+- **Thompson Sampling é a política principal** (a servida pela API — ver
+  `artifact["primary_policy"]` em `scripts/train.py`). A recompensa é binária
+  (conversão sim/não), então o par conjugado Beta-Bernoulli é exato: cada braço, em
+  cada segmento, tem uma distribuição de probabilidade sobre sua taxa de conversão,
+  atualizada de forma fechada a cada observação — sem hiperparâmetro de exploração para
+  calibrar manualmente.
+- **Epsilon-Greedy entra como política de comparação**, não como principal. Optamos por
+  não implementar UCB porque UCB e Epsilon-Greedy são heurísticas frequentistas com a
+  mesma limitação central: dependem de um parâmetro de exploração ajustado à mão
+  (`epsilon`, ou a constante de confiança do UCB). Comparar Thompson Sampling
+  (bayesiano) contra Epsilon-Greedy (heurístico) produz uma análise mais rica do
+  trade-off exploração/conversão do que comparar duas variantes heurísticas parecidas
+  entre si.
+- **A escolha é validada empiricamente**, não só por argumento teórico: variando
+  `epsilon` de 0,01 a 0,30 no replay de avaliação (ver notebook, seção "Sensibilidade
+  do Epsilon-Greedy"), o uplift vs. baseline oscila entre **+1,6% e -5,6%** dependendo
+  do valor escolhido — ou seja, o desempenho do Epsilon-Greedy depende de um
+  hiperparâmetro sensível e nem sempre supera o baseline. O Thompson Sampling não tem
+  esse parâmetro (a exploração vem da incerteza da própria posterior Beta) e supera o
+  baseline de forma mais robusta (+7,4%). Por isso ele foi escolhido como política
+  principal.
+
 - **Baseline determinístico**: sempre recomenda o braço com maior conversão histórica
   (calculado nos primeiros 70% das linhas, em ordem cronológica) — representa a regra
   fixa que a instituição manteria indefinidamente.
@@ -84,11 +113,14 @@ Gráfico comparativo: [`artifacts/comparison.png`](artifacts/comparison.png).
 **Trade-off exploração vs. conversão**: o Thompson Sampling supera o baseline mesmo
 começando sem histórico, porque aprende rápido que `cellular` converte mais na maioria
 dos segmentos, e a incerteza bayesiana evita trocar de braço com base em pouco dado em
-segmentos pequenos. O Epsilon-Greedy também supera o baseline, mas por margem menor —
-valores de `epsilon` maiores que 0,05 (testados à parte) chegam a ficar **abaixo** do
-baseline neste horizonte finito, porque a exploração aleatória "desperdiça" tráfego em
-vez de aproveitar o que já foi aprendido. Essa sensibilidade a `epsilon` é justamente o
-motivo de usar Thompson Sampling como política primária servida pela API.
+segmentos pequenos. O Epsilon-Greedy também supera o baseline com `epsilon=0,05`, mas
+por margem bem menor (+1,6%) — e essa margem não é estável: a varredura de `epsilon`
+no notebook mostra uplift de **+0,5%** (`epsilon=0,01`), **-1,9%** (`0,02`), **+1,6%**
+(`0,05`), **-5,6%** (`0,10`), **-1,6%** (`0,20`) e **-5,0%** (`0,30`) — ou seja, valores
+maiores de exploração tendem a ficar **abaixo** do baseline neste horizonte finito,
+porque a exploração aleatória "desperdiça" tráfego em vez de aproveitar o que já foi
+aprendido. Essa sensibilidade a `epsilon` é justamente o motivo de usar Thompson
+Sampling como política primária servida pela API (ver justificativa completa acima).
 
 **Limitação conhecida**: o replay assume que a política de log original (como o banco
 escolheu `contact` historicamente) foi aproximadamente independente do contexto — isso
