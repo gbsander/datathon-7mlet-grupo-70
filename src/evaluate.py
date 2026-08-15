@@ -18,9 +18,6 @@ bandit, não para uma decisão de produção sem validação adicional.
 
 from __future__ import annotations
 
-import matplotlib
-
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 

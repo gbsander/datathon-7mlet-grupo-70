@@ -18,6 +18,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+# Script headless (sem tela): força o backend "Agg" do matplotlib antes de
+# qualquer import que carregue pyplot, para não depender de um display.
+# Isolado aqui (em vez de em src/evaluate.py) para não quebrar a exibição
+# inline de gráficos quando esses mesmos módulos são usados em um notebook.
+import matplotlib
+
+matplotlib.use("Agg")
+
 import joblib
 import mlflow
 
